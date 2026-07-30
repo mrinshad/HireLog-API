@@ -20,12 +20,22 @@ func main() {
 		log.Println("No .env file found, relying on system environment variables")
 	}
 
+	jwtSecret := os.Getenv("JWT_SECRET")
+	if jwtSecret == "" {
+		log.Fatal("JWT_SECRET environment variable is required")
+	}
+
 	ctx := context.Background()
 	dbPool, err := database.NewConnection(ctx)
 	if err != nil {
 		log.Fatalf("Database connection failed: %v", err)
 	}
 	defer dbPool.Close()
+
+	// Auth
+	userRepo := repository.NewUserRepository(dbPool)
+	authService := services.NewAuthService(userRepo, jwtSecret)
+	authHandler := handlers.NewAuthHandler(authService)
 
 	// Dependency Injection
 	companyRepo := repository.NewCompanyRepository(dbPool)
@@ -58,7 +68,8 @@ func main() {
 	dashboardHandler := handlers.NewDashboardHandler(dashboardService)
 
 	router := routes.SetupRoutes(companyHandler, roleHandler, applicationHandler,
-		statusHistoryHandler, communicationHandler, dashboardHandler)
+		statusHistoryHandler, communicationHandler, dashboardHandler,
+		authHandler, jwtSecret)
 
 	port := os.Getenv("PORT")
 	if port == "" {
@@ -70,3 +81,4 @@ func main() {
 		log.Fatalf("Server failed to start: %v", err)
 	}
 }
+
