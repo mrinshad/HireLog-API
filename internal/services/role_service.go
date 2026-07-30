@@ -30,6 +30,10 @@ func (s *RoleService) GetAllRoles(ctx context.Context) ([]models.Role, error) {
 	return s.repo.GetAll(ctx)
 }
 
+func (s *RoleService) GetAllRolesPaginated(ctx context.Context, params models.RoleQueryParams) ([]models.Role, int, error) {
+	return s.repo.GetAllPaginated(ctx, params)
+}
+
 func (s *RoleService) GetRoleByID(ctx context.Context, id uuid.UUID) (*models.Role, error) {
 	return s.repo.GetByID(ctx, id)
 }

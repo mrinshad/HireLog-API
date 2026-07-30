@@ -35,3 +35,7 @@ func (s *CommunicationService) GetCommunicationsByApplication(ctx context.Contex
 func (s *CommunicationService) GetAllCommunications(ctx context.Context) ([]models.Communication, error) {
 	return s.repo.GetAll(ctx)
 }
+
+func (s *CommunicationService) GetAllCommunicationsPaginated(ctx context.Context, params models.CommunicationQueryParams) ([]models.Communication, int, error) {
+	return s.repo.GetAllPaginated(ctx, params)
+}

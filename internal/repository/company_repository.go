@@ -2,6 +2,8 @@ package repository
 
 import (
 	"context"
+	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -50,6 +52,60 @@ func (r *CompanyRepository) GetAll(ctx context.Context) ([]models.Company, error
 }
 
 // Add these methods to CompanyRepository
+
+func (r *CompanyRepository) GetAllPaginated(ctx context.Context, params models.CompanyQueryParams) ([]models.Company, int, error) {
+	conditions := []string{}
+	args := []interface{}{}
+	argIdx := 1
+
+	if params.Search != "" {
+		searchTerm := "%" + params.Search + "%"
+		conditions = append(conditions, fmt.Sprintf("(name ILIKE $%d OR COALESCE(recruiter_name, '') ILIKE $%d OR COALESCE(notes, '') ILIKE $%d)", argIdx, argIdx, argIdx))
+		args = append(args, searchTerm)
+		argIdx++
+	}
+
+	whereClause := ""
+	if len(conditions) > 0 {
+		whereClause = "WHERE " + strings.Join(conditions, " AND ")
+	}
+
+	fromClause := "FROM companies"
+
+	var total int
+	countQuery := fmt.Sprintf("SELECT COUNT(*) %s %s", fromClause, whereClause)
+	if err := r.db.QueryRow(ctx, countQuery, args...).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+
+	selectCols := "id, name, website, career_page_url, contact_page_url, location, recruiter_name, hr_email, other_emails, notes, created_at, updated_at"
+	dataQuery := fmt.Sprintf("SELECT %s %s %s ORDER BY created_at DESC", selectCols, fromClause, whereClause)
+
+	if params.PerPage > 0 {
+		dataQuery += fmt.Sprintf(" LIMIT $%d OFFSET $%d", argIdx, argIdx+1)
+		args = append(args, params.PerPage, (params.Page-1)*params.PerPage)
+	}
+
+	rows, err := r.db.Query(ctx, dataQuery, args...)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+
+	var companies []models.Company
+	for rows.Next() {
+		var c models.Company
+		if err := rows.Scan(
+			&c.ID, &c.Name, &c.Website, &c.CareerPageURL, &c.ContactPageURL,
+			&c.Location, &c.RecruiterName, &c.HREmail, &c.OtherEmails, &c.Notes,
+			&c.CreatedAt, &c.UpdatedAt,
+		); err != nil {
+			return nil, 0, err
+		}
+		companies = append(companies, c)
+	}
+	return companies, total, nil
+}
 
 func (r *CompanyRepository) Update(ctx context.Context, c *models.Company) error {
 	query := `

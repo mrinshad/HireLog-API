@@ -25,6 +25,10 @@ func (s *CompanyService) GetAllCompanies(ctx context.Context) ([]models.Company,
 	return s.repo.GetAll(ctx)
 }
 
+func (s *CompanyService) GetAllCompaniesPaginated(ctx context.Context, params models.CompanyQueryParams) ([]models.Company, int, error) {
+	return s.repo.GetAllPaginated(ctx, params)
+}
+
 func (s *CompanyService) UpdateCompany(ctx context.Context, c *models.Company) error {
 	return s.repo.Update(ctx, c)
 }

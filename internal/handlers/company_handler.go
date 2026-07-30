@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"net/http"
+	"strconv"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -36,7 +37,23 @@ func (h *CompanyHandler) Create(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *CompanyHandler) GetAll(w http.ResponseWriter, r *http.Request) {
-	companies, err := h.service.GetAllCompanies(r.Context())
+	q := r.URL.Query()
+	page, _ := strconv.Atoi(q.Get("page"))
+	perPage, _ := strconv.Atoi(q.Get("per_page"))
+	if page < 1 {
+		page = 1
+	}
+	if perPage < 1 && q.Get("per_page") != "0" {
+		perPage = 20
+	}
+
+	params := models.CompanyQueryParams{
+		Page:    page,
+		PerPage: perPage,
+		Search:  q.Get("search"),
+	}
+
+	companies, total, err := h.service.GetAllCompaniesPaginated(r.Context(), params)
 	if err != nil {
 		http.Error(w, "Failed to fetch companies", http.StatusInternalServerError)
 		return
@@ -48,7 +65,12 @@ func (h *CompanyHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(companies)
+	json.NewEncoder(w).Encode(models.PaginatedResponse{
+		Data:    companies,
+		Total:   total,
+		Page:    page,
+		PerPage: perPage,
+	})
 }
 
 // Remember to add this import at the top of your file if it's not there:

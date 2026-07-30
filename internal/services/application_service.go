@@ -30,6 +30,10 @@ func (s *ApplicationService) GetAllApplications(ctx context.Context) ([]models.A
 	return s.repo.GetAll(ctx)
 }
 
+func (s *ApplicationService) GetAllApplicationsPaginated(ctx context.Context, params models.ApplicationQueryParams) ([]models.Application, int, error) {
+	return s.repo.GetAllPaginated(ctx, params)
+}
+
 // Add this method to ApplicationService
 
 func (s *ApplicationService) GetApplicationByID(ctx context.Context, id uuid.UUID) (*models.Application, error) {

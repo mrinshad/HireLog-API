@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"net/http"
+	"strconv"
 
 	"github.com/google/uuid"
 	"github.com/mrinshad/jobtrack-backend/internal/models"
@@ -40,22 +41,23 @@ func (h *CommunicationHandler) Create(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *CommunicationHandler) GetCommunications(w http.ResponseWriter, r *http.Request) {
-	appIDStr := r.URL.Query().Get("application_id")
-
-	var comms []models.Communication
-	var err error
-
-	if appIDStr != "" {
-		appID, parseErr := uuid.Parse(appIDStr)
-		if parseErr != nil {
-			http.Error(w, "Invalid application_id format", http.StatusBadRequest)
-			return
-		}
-		comms, err = h.service.GetCommunicationsByApplication(r.Context(), appID)
-	} else {
-		comms, err = h.service.GetAllCommunications(r.Context())
+	q := r.URL.Query()
+	page, _ := strconv.Atoi(q.Get("page"))
+	perPage, _ := strconv.Atoi(q.Get("per_page"))
+	if page < 1 {
+		page = 1
+	}
+	if perPage < 1 && q.Get("per_page") != "0" {
+		perPage = 20
 	}
 
+	params := models.CommunicationQueryParams{
+		Page:          page,
+		PerPage:       perPage,
+		ApplicationID: q.Get("application_id"),
+	}
+
+	comms, total, err := h.service.GetAllCommunicationsPaginated(r.Context(), params)
 	if err != nil {
 		http.Error(w, "Failed to fetch communications", http.StatusInternalServerError)
 		return
@@ -66,5 +68,10 @@ func (h *CommunicationHandler) GetCommunications(w http.ResponseWriter, r *http.
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(comms)
+	json.NewEncoder(w).Encode(models.PaginatedResponse{
+		Data:    comms,
+		Total:   total,
+		Page:    page,
+		PerPage: perPage,
+	})
 }

@@ -2,6 +2,8 @@ package repository
 
 import (
 	"context"
+	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -55,6 +57,88 @@ func (r *ApplicationRepository) GetAll(ctx context.Context) ([]models.Applicatio
 		apps = append(apps, app)
 	}
 	return apps, nil
+}
+
+func (r *ApplicationRepository) GetAllPaginated(ctx context.Context, params models.ApplicationQueryParams) ([]models.Application, int, error) {
+	conditions := []string{}
+	args := []interface{}{}
+	argIdx := 1
+
+	if params.RoleID != "" {
+		id, err := uuid.Parse(params.RoleID)
+		if err == nil {
+			conditions = append(conditions, fmt.Sprintf("a.role_id = $%d", argIdx))
+			args = append(args, id)
+			argIdx++
+		}
+	}
+	if params.Status != "" {
+		conditions = append(conditions, fmt.Sprintf("a.status = $%d", argIdx))
+		args = append(args, params.Status)
+		argIdx++
+	}
+	if params.ReplyReceived == "true" || params.ReplyReceived == "false" {
+		conditions = append(conditions, fmt.Sprintf("a.reply_received = $%d", argIdx))
+		args = append(args, params.ReplyReceived == "true")
+		argIdx++
+	}
+	if params.UpdatedFrom != "" {
+		conditions = append(conditions, fmt.Sprintf("a.updated_at >= $%d::date", argIdx))
+		args = append(args, params.UpdatedFrom)
+		argIdx++
+	}
+	if params.UpdatedTo != "" {
+		conditions = append(conditions, fmt.Sprintf("a.updated_at < ($%d::date + interval '1 day')", argIdx))
+		args = append(args, params.UpdatedTo)
+		argIdx++
+	}
+	if params.Search != "" {
+		searchTerm := "%" + params.Search + "%"
+		conditions = append(conditions, fmt.Sprintf("(c.name ILIKE $%d OR r.title ILIKE $%d OR COALESCE(a.notes, '') ILIKE $%d)", argIdx, argIdx, argIdx))
+		args = append(args, searchTerm)
+		argIdx++
+	}
+
+	whereClause := ""
+	if len(conditions) > 0 {
+		whereClause = "WHERE " + strings.Join(conditions, " AND ")
+	}
+
+	fromClause := "FROM applications a JOIN roles r ON a.role_id = r.id JOIN companies c ON r.company_id = c.id"
+
+	var total int
+	countQuery := fmt.Sprintf("SELECT COUNT(*) %s %s", fromClause, whereClause)
+	if err := r.db.QueryRow(ctx, countQuery, args...).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+
+	selectCols := "a.id, a.role_id, a.status, a.applied_date, a.reply_received, a.last_reply_date, a.contact_person, a.contact_info, a.notes, a.created_at, a.updated_at"
+	dataQuery := fmt.Sprintf("SELECT %s %s %s ORDER BY a.created_at DESC", selectCols, fromClause, whereClause)
+
+	if params.PerPage > 0 {
+		dataQuery += fmt.Sprintf(" LIMIT $%d OFFSET $%d", argIdx, argIdx+1)
+		args = append(args, params.PerPage, (params.Page-1)*params.PerPage)
+	}
+
+	rows, err := r.db.Query(ctx, dataQuery, args...)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+
+	var apps []models.Application
+	for rows.Next() {
+		var app models.Application
+		if err := rows.Scan(
+			&app.ID, &app.RoleID, &app.Status, &app.AppliedDate,
+			&app.ReplyReceived, &app.LastReplyDate, &app.ContactPerson, &app.ContactInfo, &app.Notes,
+			&app.CreatedAt, &app.UpdatedAt,
+		); err != nil {
+			return nil, 0, err
+		}
+		apps = append(apps, app)
+	}
+	return apps, total, nil
 }
 
 func (r *ApplicationRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.Application, error) {

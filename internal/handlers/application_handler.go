@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"net/http"
+	"strconv"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -42,18 +43,43 @@ func (h *ApplicationHandler) Create(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *ApplicationHandler) GetAll(w http.ResponseWriter, r *http.Request) {
-	apps, err := h.service.GetAllApplications(r.Context())
+	q := r.URL.Query()
+	page, _ := strconv.Atoi(q.Get("page"))
+	perPage, _ := strconv.Atoi(q.Get("per_page"))
+	if page < 1 {
+		page = 1
+	}
+	if perPage < 1 && q.Get("per_page") != "0" {
+		perPage = 20
+	}
+
+	params := models.ApplicationQueryParams{
+		Page:          page,
+		PerPage:       perPage,
+		Search:        q.Get("search"),
+		RoleID:        q.Get("role_id"),
+		Status:        q.Get("status"),
+		ReplyReceived: q.Get("reply_received"),
+		UpdatedFrom:   q.Get("updated_from"),
+		UpdatedTo:     q.Get("updated_to"),
+	}
+
+	apps, total, err := h.service.GetAllApplicationsPaginated(r.Context(), params)
 	if err != nil {
 		http.Error(w, "Failed to fetch applications", http.StatusInternalServerError)
 		return
 	}
-
 	if apps == nil {
 		apps = []models.Application{}
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(apps)
+	json.NewEncoder(w).Encode(models.PaginatedResponse{
+		Data:    apps,
+		Total:   total,
+		Page:    page,
+		PerPage: perPage,
+	})
 }
 
 // Add these to ApplicationHandler

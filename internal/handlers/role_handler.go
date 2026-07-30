@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"net/http"
+	"strconv"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mrinshad/jobtrack-backend/internal/models"
@@ -43,36 +44,42 @@ func (h *RoleHandler) Create(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *RoleHandler) GetRoles(w http.ResponseWriter, r *http.Request) {
-	companyIDStr := r.URL.Query().Get("company_id")
-
-	var roles []models.Role
-	var err error
-
-	if companyIDStr == "" {
-
-		roles, err = h.service.GetAllRoles(r.Context())
-	} else {
-
-		var companyID uuid.UUID
-		companyID, err = uuid.Parse(companyIDStr)
-		if err != nil {
-			http.Error(w, "Invalid company_id format", http.StatusBadRequest)
-			return
-		}
-		roles, err = h.service.GetRolesByCompany(r.Context(), companyID)
+	q := r.URL.Query()
+	page, _ := strconv.Atoi(q.Get("page"))
+	perPage, _ := strconv.Atoi(q.Get("per_page"))
+	if page < 1 {
+		page = 1
+	}
+	if perPage < 1 && q.Get("per_page") != "0" {
+		perPage = 20
 	}
 
+	params := models.RoleQueryParams{
+		Page:        page,
+		PerPage:     perPage,
+		Search:      q.Get("search"),
+		CompanyID:   q.Get("company_id"),
+		Source:      q.Get("source"),
+		CreatedFrom: q.Get("created_from"),
+		CreatedTo:   q.Get("created_to"),
+	}
+
+	roles, total, err := h.service.GetAllRolesPaginated(r.Context(), params)
 	if err != nil {
 		http.Error(w, "Failed to fetch roles", http.StatusInternalServerError)
 		return
 	}
-
 	if roles == nil {
 		roles = []models.Role{}
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(roles)
+	json.NewEncoder(w).Encode(models.PaginatedResponse{
+		Data:    roles,
+		Total:   total,
+		Page:    page,
+		PerPage: perPage,
+	})
 }
 
 func (h *RoleHandler) GetRole(w http.ResponseWriter, r *http.Request) {
