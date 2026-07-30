@@ -31,3 +31,7 @@ func (s *CommunicationService) CreateCommunication(ctx context.Context, comm *mo
 func (s *CommunicationService) GetCommunicationsByApplication(ctx context.Context, applicationID uuid.UUID) ([]models.Communication, error) {
 	return s.repo.GetByApplicationID(ctx, applicationID)
 }
+
+func (s *CommunicationService) GetAllCommunications(ctx context.Context) ([]models.Communication, error) {
+	return s.repo.GetAll(ctx)
+}

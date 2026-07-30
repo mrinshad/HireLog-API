@@ -41,18 +41,21 @@ func (h *CommunicationHandler) Create(w http.ResponseWriter, r *http.Request) {
 
 func (h *CommunicationHandler) GetCommunications(w http.ResponseWriter, r *http.Request) {
 	appIDStr := r.URL.Query().Get("application_id")
-	if appIDStr == "" {
-		http.Error(w, "application_id query parameter is required", http.StatusBadRequest)
-		return
+
+	var comms []models.Communication
+	var err error
+
+	if appIDStr != "" {
+		appID, parseErr := uuid.Parse(appIDStr)
+		if parseErr != nil {
+			http.Error(w, "Invalid application_id format", http.StatusBadRequest)
+			return
+		}
+		comms, err = h.service.GetCommunicationsByApplication(r.Context(), appID)
+	} else {
+		comms, err = h.service.GetAllCommunications(r.Context())
 	}
 
-	appID, err := uuid.Parse(appIDStr)
-	if err != nil {
-		http.Error(w, "Invalid application_id format", http.StatusBadRequest)
-		return
-	}
-
-	comms, err := h.service.GetCommunicationsByApplication(r.Context(), appID)
 	if err != nil {
 		http.Error(w, "Failed to fetch communications", http.StatusInternalServerError)
 		return

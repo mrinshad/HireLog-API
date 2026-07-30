@@ -56,3 +56,29 @@ func (r *CommunicationRepository) GetByApplicationID(ctx context.Context, applic
 	}
 	return comms, nil
 }
+
+func (r *CommunicationRepository) GetAll(ctx context.Context) ([]models.Communication, error) {
+	query := `
+		SELECT id, application_id, communication_date, type, direction, subject, content, created_at, updated_at
+		FROM communications
+		ORDER BY communication_date DESC
+	`
+	rows, err := r.db.Query(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var comms []models.Communication
+	for rows.Next() {
+		var c models.Communication
+		if err := rows.Scan(
+			&c.ID, &c.ApplicationID, &c.CommunicationDate, &c.Type,
+			&c.Direction, &c.Subject, &c.Content, &c.CreatedAt, &c.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		comms = append(comms, c)
+	}
+	return comms, nil
+}
