@@ -18,13 +18,13 @@ func NewApplicationRepository(db *pgxpool.Pool) *ApplicationRepository {
 
 func (r *ApplicationRepository) Create(ctx context.Context, app *models.Application) error {
 	query := `
-		INSERT INTO applications (id, role_id, status, applied_date, reply_received, last_reply_date, notes)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		INSERT INTO applications (id, role_id, status, applied_date, reply_received, last_reply_date, contact_person, contact_info, notes)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 		RETURNING created_at, updated_at
 	`
 	err := r.db.QueryRow(ctx, query,
 		app.ID, app.RoleID, app.Status, app.AppliedDate,
-		app.ReplyReceived, app.LastReplyDate, app.Notes,
+		app.ReplyReceived, app.LastReplyDate, app.ContactPerson, app.ContactInfo, app.Notes,
 	).Scan(&app.CreatedAt, &app.UpdatedAt)
 
 	return err
@@ -32,7 +32,7 @@ func (r *ApplicationRepository) Create(ctx context.Context, app *models.Applicat
 
 func (r *ApplicationRepository) GetAll(ctx context.Context) ([]models.Application, error) {
 	query := `
-		SELECT id, role_id, status, applied_date, reply_received, last_reply_date, notes, created_at, updated_at
+		SELECT id, role_id, status, applied_date, reply_received, last_reply_date, contact_person, contact_info, notes, created_at, updated_at
 		FROM applications
 		ORDER BY created_at DESC
 	`
@@ -47,7 +47,7 @@ func (r *ApplicationRepository) GetAll(ctx context.Context) ([]models.Applicatio
 		var app models.Application
 		if err := rows.Scan(
 			&app.ID, &app.RoleID, &app.Status, &app.AppliedDate,
-			&app.ReplyReceived, &app.LastReplyDate, &app.Notes,
+			&app.ReplyReceived, &app.LastReplyDate, &app.ContactPerson, &app.ContactInfo, &app.Notes,
 			&app.CreatedAt, &app.UpdatedAt,
 		); err != nil {
 			return nil, err
@@ -55,6 +55,24 @@ func (r *ApplicationRepository) GetAll(ctx context.Context) ([]models.Applicatio
 		apps = append(apps, app)
 	}
 	return apps, nil
+}
+
+func (r *ApplicationRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.Application, error) {
+	query := `
+		SELECT id, role_id, status, applied_date, reply_received, last_reply_date, contact_person, contact_info, notes, created_at, updated_at
+		FROM applications
+		WHERE id = $1
+	`
+	var app models.Application
+	err := r.db.QueryRow(ctx, query, id).Scan(
+		&app.ID, &app.RoleID, &app.Status, &app.AppliedDate,
+		&app.ReplyReceived, &app.LastReplyDate, &app.ContactPerson, &app.ContactInfo, &app.Notes,
+		&app.CreatedAt, &app.UpdatedAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &app, nil
 }
 
 func (r *ApplicationRepository) UpdateStatus(ctx context.Context, appID uuid.UUID, newStatus string, notes *string) error {

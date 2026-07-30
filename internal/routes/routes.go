@@ -54,6 +54,7 @@ func SetupRoutes(companyHandler *handlers.CompanyHandler, roleHandler *handlers.
 				r.Post("/", applicationHandler.Create)
 				r.Get("/", applicationHandler.GetAll)
 				r.Put("/{id}/status", applicationHandler.UpdateStatus)
+				r.Get("/{id}", applicationHandler.GetByID)
 			})
 
 			r.Route("/status-history", func(r chi.Router) {

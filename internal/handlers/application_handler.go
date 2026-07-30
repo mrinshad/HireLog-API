@@ -58,6 +58,24 @@ func (h *ApplicationHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 
 // Add these to ApplicationHandler
 
+func (h *ApplicationHandler) GetByID(w http.ResponseWriter, r *http.Request) {
+	idStr := chi.URLParam(r, "id")
+	id, err := uuid.Parse(idStr)
+	if err != nil {
+		http.Error(w, "Invalid application ID format", http.StatusBadRequest)
+		return
+	}
+
+	app, err := h.service.GetApplicationByID(r.Context(), id)
+	if err != nil {
+		http.Error(w, "Application not found", http.StatusNotFound)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(app)
+}
+
 // Create a small struct just for the status update request
 type UpdateStatusRequest struct {
 	Status string  `json:"status"`

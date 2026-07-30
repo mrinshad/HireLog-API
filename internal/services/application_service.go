@@ -32,6 +32,10 @@ func (s *ApplicationService) GetAllApplications(ctx context.Context) ([]models.A
 
 // Add this method to ApplicationService
 
+func (s *ApplicationService) GetApplicationByID(ctx context.Context, id uuid.UUID) (*models.Application, error) {
+	return s.repo.GetByID(ctx, id)
+}
+
 func (s *ApplicationService) UpdateApplicationStatus(ctx context.Context, appID uuid.UUID, newStatus string, notes *string) error {
 	// You could add business validation here, e.g., checking if the status is one of your predefined statuses.
 	return s.repo.UpdateStatus(ctx, appID, newStatus, notes)
