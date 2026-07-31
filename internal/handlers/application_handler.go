@@ -52,6 +52,10 @@ func (h *ApplicationHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 	if pageSize < 1 && q.Get("page_size") != "0" {
 		pageSize = 20
 	}
+	const maxPageSize = 100
+	if pageSize > maxPageSize {
+		pageSize = maxPageSize
+	}
 
 	params := models.ApplicationQueryParams{
 		Offset:        offset,
