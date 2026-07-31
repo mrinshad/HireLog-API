@@ -81,9 +81,9 @@ func (r *CompanyRepository) GetAllPaginated(ctx context.Context, params models.C
 	selectCols := "id, name, website, career_page_url, contact_page_url, location, recruiter_name, hr_email, other_emails, notes, created_at, updated_at"
 	dataQuery := fmt.Sprintf("SELECT %s %s %s ORDER BY created_at DESC", selectCols, fromClause, whereClause)
 
-	if params.PerPage > 0 {
+	if params.PageSize > 0 {
 		dataQuery += fmt.Sprintf(" LIMIT $%d OFFSET $%d", argIdx, argIdx+1)
-		args = append(args, params.PerPage, (params.Page-1)*params.PerPage)
+		args = append(args, params.PageSize, params.Offset)
 	}
 
 	rows, err := r.db.Query(ctx, dataQuery, args...)

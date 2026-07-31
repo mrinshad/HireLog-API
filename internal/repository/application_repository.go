@@ -73,9 +73,14 @@ func (r *ApplicationRepository) GetAllPaginated(ctx context.Context, params mode
 		}
 	}
 	if params.Status != "" {
-		conditions = append(conditions, fmt.Sprintf("a.status = $%d", argIdx))
-		args = append(args, params.Status)
-		argIdx++
+		statuses := strings.Split(params.Status, ",")
+		placeholders := make([]string, len(statuses))
+		for i, s := range statuses {
+			placeholders[i] = fmt.Sprintf("$%d", argIdx)
+			args = append(args, strings.TrimSpace(s))
+			argIdx++
+		}
+		conditions = append(conditions, fmt.Sprintf("a.status IN (%s)", strings.Join(placeholders, ", ")))
 	}
 	if params.ReplyReceived == "true" || params.ReplyReceived == "false" {
 		conditions = append(conditions, fmt.Sprintf("a.reply_received = $%d", argIdx))
@@ -115,9 +120,9 @@ func (r *ApplicationRepository) GetAllPaginated(ctx context.Context, params mode
 	selectCols := "a.id, a.role_id, a.status, a.applied_date, a.reply_received, a.last_reply_date, a.contact_person, a.contact_info, a.notes, a.created_at, a.updated_at"
 	dataQuery := fmt.Sprintf("SELECT %s %s %s ORDER BY a.created_at DESC", selectCols, fromClause, whereClause)
 
-	if params.PerPage > 0 {
+	if params.PageSize > 0 {
 		dataQuery += fmt.Sprintf(" LIMIT $%d OFFSET $%d", argIdx, argIdx+1)
-		args = append(args, params.PerPage, (params.Page-1)*params.PerPage)
+		args = append(args, params.PageSize, params.Offset)
 	}
 
 	rows, err := r.db.Query(ctx, dataQuery, args...)

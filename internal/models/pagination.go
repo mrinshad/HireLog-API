@@ -2,16 +2,16 @@ package models
 
 // PaginatedResponse wraps paginated list results.
 type PaginatedResponse struct {
-	Data    interface{} `json:"data"`
-	Total   int         `json:"total"`
-	Page    int         `json:"page"`
-	PerPage int         `json:"per_page"`
+	Data     interface{} `json:"data"`
+	Total    int         `json:"total"`
+	Offset   int         `json:"offset"`
+	PageSize int         `json:"page_size"`
 }
 
 // ApplicationQueryParams holds filters/search/pagination for applications.
 type ApplicationQueryParams struct {
-	Page          int
-	PerPage       int
+	Offset        int
+	PageSize      int
 	Search        string
 	RoleID        string
 	Status        string
@@ -22,8 +22,8 @@ type ApplicationQueryParams struct {
 
 // RoleQueryParams holds filters/search/pagination for roles.
 type RoleQueryParams struct {
-	Page        int
-	PerPage     int
+	Offset      int
+	PageSize    int
 	Search      string
 	CompanyID   string
 	Source      string
@@ -33,14 +33,14 @@ type RoleQueryParams struct {
 
 // CompanyQueryParams holds search/pagination for companies.
 type CompanyQueryParams struct {
-	Page    int
-	PerPage int
+	Offset   int
+	PageSize int
 	Search  string
 }
 
 // CommunicationQueryParams holds pagination for communications.
 type CommunicationQueryParams struct {
-	Page          int
-	PerPage       int
+	Offset        int
+	PageSize      int
 	ApplicationID string
 }

@@ -111,3 +111,7 @@ func toUserResponse(user *models.User) UserResponse {
 		UpdatedAt: user.UpdatedAt,
 	}
 }
+
+func (s *AuthService) CountUsers(ctx context.Context) (int, error) {
+	return s.userRepo.CountUsers(ctx)
+}

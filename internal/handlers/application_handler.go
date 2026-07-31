@@ -44,18 +44,18 @@ func (h *ApplicationHandler) Create(w http.ResponseWriter, r *http.Request) {
 
 func (h *ApplicationHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	page, _ := strconv.Atoi(q.Get("page"))
-	perPage, _ := strconv.Atoi(q.Get("per_page"))
-	if page < 1 {
-		page = 1
+	offset, _ := strconv.Atoi(q.Get("offset"))
+	pageSize, _ := strconv.Atoi(q.Get("page_size"))
+	if offset < 0 {
+		offset = 0
 	}
-	if perPage < 1 && q.Get("per_page") != "0" {
-		perPage = 20
+	if pageSize < 1 && q.Get("page_size") != "0" {
+		pageSize = 20
 	}
 
 	params := models.ApplicationQueryParams{
-		Page:          page,
-		PerPage:       perPage,
+		Offset:        offset,
+		PageSize:      pageSize,
 		Search:        q.Get("search"),
 		RoleID:        q.Get("role_id"),
 		Status:        q.Get("status"),
@@ -75,10 +75,10 @@ func (h *ApplicationHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(models.PaginatedResponse{
-		Data:    apps,
-		Total:   total,
-		Page:    page,
-		PerPage: perPage,
+		Data:     apps,
+		Total:    total,
+		Offset:   offset,
+		PageSize: pageSize,
 	})
 }
 

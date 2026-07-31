@@ -38,6 +38,16 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	userCount, err := h.service.CountUsers(r.Context())
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Internal server error"})
+		return
+	}
+	if userCount >= 10 {
+		http.Error(w, "User limit reached (max 10). Please contact us at byten.in", http.StatusForbidden)
+		return
+	}
+
 	resp, err := h.service.Register(r.Context(), req.Name, req.Email, req.Password)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})

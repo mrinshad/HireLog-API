@@ -136,9 +136,9 @@ func (r *RoleRepository) GetAllPaginated(ctx context.Context, params models.Role
 	selectCols := "r.id, r.company_id, r.title, r.job_url, r.location, r.source, r.notes, r.created_at, r.updated_at"
 	dataQuery := fmt.Sprintf("SELECT %s %s %s ORDER BY r.created_at DESC", selectCols, fromClause, whereClause)
 
-	if params.PerPage > 0 {
+	if params.PageSize > 0 {
 		dataQuery += fmt.Sprintf(" LIMIT $%d OFFSET $%d", argIdx, argIdx+1)
-		args = append(args, params.PerPage, (params.Page-1)*params.PerPage)
+		args = append(args, params.PageSize, params.Offset)
 	}
 
 	rows, err := r.db.Query(ctx, dataQuery, args...)

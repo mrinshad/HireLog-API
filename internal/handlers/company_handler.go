@@ -38,19 +38,24 @@ func (h *CompanyHandler) Create(w http.ResponseWriter, r *http.Request) {
 
 func (h *CompanyHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	page, _ := strconv.Atoi(q.Get("page"))
-	perPage, _ := strconv.Atoi(q.Get("per_page"))
-	if page < 1 {
-		page = 1
+	offset, _ := strconv.Atoi(q.Get("offset"))
+	pageSize, _ := strconv.Atoi(q.Get("page_size"))
+
+	if offset < 0 {
+		offset = 0
 	}
-	if perPage < 1 && q.Get("per_page") != "0" {
-		perPage = 20
+	if pageSize < 1 && q.Get("page_size") != "0" {
+		pageSize = 20
+	}
+	const maxPageSize = 100
+	if pageSize > maxPageSize {
+		pageSize = maxPageSize
 	}
 
 	params := models.CompanyQueryParams{
-		Page:    page,
-		PerPage: perPage,
-		Search:  q.Get("search"),
+		Offset:   offset,
+		PageSize: pageSize,
+		Search:   q.Get("search"),
 	}
 
 	companies, total, err := h.service.GetAllCompaniesPaginated(r.Context(), params)
@@ -66,10 +71,10 @@ func (h *CompanyHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(models.PaginatedResponse{
-		Data:    companies,
-		Total:   total,
-		Page:    page,
-		PerPage: perPage,
+		Data:     companies,
+		Total:    total,
+		Offset:   offset,
+		PageSize: pageSize,
 	})
 }
 

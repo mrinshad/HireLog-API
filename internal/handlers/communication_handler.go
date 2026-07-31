@@ -42,18 +42,18 @@ func (h *CommunicationHandler) Create(w http.ResponseWriter, r *http.Request) {
 
 func (h *CommunicationHandler) GetCommunications(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	page, _ := strconv.Atoi(q.Get("page"))
-	perPage, _ := strconv.Atoi(q.Get("per_page"))
-	if page < 1 {
-		page = 1
+	offset, _ := strconv.Atoi(q.Get("offset"))
+	pageSize, _ := strconv.Atoi(q.Get("page_size"))
+	if offset < 0 {
+		offset = 0
 	}
-	if perPage < 1 && q.Get("per_page") != "0" {
-		perPage = 20
+	if pageSize < 1 && q.Get("page_size") != "0" {
+		pageSize = 20
 	}
 
 	params := models.CommunicationQueryParams{
-		Page:          page,
-		PerPage:       perPage,
+		Offset:        offset,
+		PageSize:      pageSize,
 		ApplicationID: q.Get("application_id"),
 	}
 
@@ -69,9 +69,9 @@ func (h *CommunicationHandler) GetCommunications(w http.ResponseWriter, r *http.
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(models.PaginatedResponse{
-		Data:    comms,
-		Total:   total,
-		Page:    page,
-		PerPage: perPage,
+		Data:     comms,
+		Total:    total,
+		Offset:   offset,
+		PageSize: pageSize,
 	})
 }
